@@ -14,7 +14,18 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: 2.3.3
-          rubygems: 3.3.26
-          bundler: 2.1.4
-          bundler-cache: true
+          bundler: none
+      - name: Install RubyGems 3.3.26 and Bundler 2.1.4
+        run: |
+          curl -fsSL -o rubygems-update.gem https://rubygems.org/gems/rubygems-update-3.3.26.gem
+          gem install --local rubygems-update.gem --no-document
+          update_rubygems --no-document
+          gem uninstall rubygems-update -x -a -I
+          curl -fsSL -o bundler.gem https://rubygems.org/gems/bundler-2.1.4.gem
+          gem install --local bundler.gem --no-document
+      - name: bundle install
+        run: |
+          bundle config set path 'vendor/bundle'
+          bundle config set deployment 'true'
+          bundle install --jobs 4 --retry 3
       - run: bundle exec middleman build
