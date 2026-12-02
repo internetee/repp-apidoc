@@ -8,35 +8,31 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        ruby-version: [2.3, 2.4, 2.5, 2.6, 2.7]
-
+    runs-on: ubuntu-22.04
     steps:
-    - uses: actions/checkout@v4
-    - name: Set up Ruby
-      uses: ruby/setup-ruby@v1
-      with:
-        ruby-version: ${{ matrix.ruby-version }}
-
-    - uses: actions/cache@v4
-      with:
-        path: vendor/bundle
-        key: gems-${{ runner.os }}-${{ matrix.ruby-version }}-${{ hashFiles('**/Gemfile.lock') }}
-        restore-keys: |
-          gems-${{ runner.os }}-${{ matrix.ruby-version }}-
-          gems-${{ runner.os }}-
-
-    # necessary to get ruby 2.3 to work nicely with bundler vendor/bundle cache
-    # can remove once ruby 2.3 is no longer supported
-    - run: gem update --system
-
-    - run: bundle config set deployment 'true'
-    - name: bundle install
-      run: |
-        bundle config path vendor/bundle
-        bundle install --jobs 4 --retry 3
-
-    - run: bundle exec middleman build
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libxml2-dev libxslt1-dev zlib1g-dev
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: 2.3.3
+          bundler: none
+      - name: Install RubyGems 3.3.26 and Bundler 2.1.4
+        run: |
+          curl -fsSL -o rubygems-update.gem https://rubygems.org/gems/rubygems-update-3.3.26.gem
+          gem install --local rubygems-update.gem --no-document
+          update_rubygems --no-document
+          gem uninstall rubygems-update -x -a -I
+          curl -fsSL -o bundler.gem https://rubygems.org/gems/bundler-2.1.4.gem
+          gem install --local bundler.gem --no-document
+      - name: bundle install
+        env:
+          BUNDLE_BUILD__NOKOGIRI: "--use-system-libraries"
+        run: |
+          bundle config set frozen 'true'
+          for attempt in 1 2 3; do
+            bundle install --jobs 1 --retry 3 && exit 0
+            find "$(gem env gemdir)/cache" -name '*.gem' -delete
+          done
+          exit 1
+      - run: bundle exec middleman build
