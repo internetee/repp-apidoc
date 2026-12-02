@@ -25,7 +25,6 @@ jobs:
           gem install --local bundler.gem --no-document
       - name: bundle install
         run: |
-          bundle config set path 'vendor/bundle'
           bundle config set deployment 'true'
           bundle install --jobs 4 --retry 3
       - run: bundle exec middleman build
