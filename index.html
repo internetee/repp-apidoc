@@ -360,6 +360,9 @@
                   <li>
                     <a href="#check-contact-code-availability" class="toc-h2 toc-link" data-title="Check contact code availability">Check contact code availability</a>
                   </li>
+                  <li>
+                    <a href="#copy-an-existing-contact" class="toc-h2 toc-link" data-title="Copy an existing contact">Copy an existing contact</a>
+                  </li>
               </ul>
           </li>
           <li>
@@ -391,6 +394,12 @@
                   </li>
                   <li>
                     <a href="#delete-a-specific-domain" class="toc-h2 toc-link" data-title="Delete a specific domain">Delete a specific domain</a>
+                  </li>
+                  <li>
+                    <a href="#cancel-a-pending-registrant-change" class="toc-h2 toc-link" data-title="Cancel a pending registrant change">Cancel a pending registrant change</a>
+                  </li>
+                  <li>
+                    <a href="#resend-a-pending-confirmation-email" class="toc-h2 toc-link" data-title="Resend a pending confirmation email">Resend a pending confirmation email</a>
                   </li>
               </ul>
           </li>
@@ -1055,6 +1064,53 @@ Note — Wrap your payload attributes into "contact" object, as shown in example
 <td>Contact ID to check</td>
 </tr>
 </tbody></table>
+<h2 id='copy-an-existing-contact'>Copy an existing contact</h2><div class="highlight"><pre class="highlight shell tab-shell"><code>curl <span class="nt">--location</span> <span class="nt">--request</span> POST <span class="s1">'https://testrar.internet.ee/repp/v1/contacts/copy/ATSAA:84F23FD1'</span> <span class="se">\</span>
+<span class="nt">--header</span> <span class="s1">'Authorization: Basic dGVzdDp0ZXN0MTIz'</span> <span class="se">\</span>
+<span class="nt">--data-raw</span> <span class="s1">''</span>
+</code></pre></div>
+<blockquote>
+<p>The above command returns JSON structured like this:</p>
+</blockquote>
+<div class="highlight"><pre class="highlight json tab-json"><code><span class="p">{</span><span class="w">
+    </span><span class="nl">"code"</span><span class="p">:</span><span class="w"> </span><span class="mi">1000</span><span class="p">,</span><span class="w">
+    </span><span class="nl">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Command completed successfully"</span><span class="p">,</span><span class="w">
+    </span><span class="nl">"data"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+        </span><span class="nl">"contact"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+            </span><span class="nl">"code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ATSAA:5C1E9A07"</span><span class="w">
+        </span><span class="p">}</span><span class="w">
+    </span><span class="p">}</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div>
+<p>Creates a new contact under your registrar account from the data of one of your existing contacts. Use the returned contact ID to update the copy or to use it in domain operations.</p>
+
+<p>Copying semantics:</p>
+
+<ul>
+<li>Every request creates a new contact, even if an identical contact already exists. (Registrar transfers keep reusing an identical contact.)</li>
+<li>The copy gets a new contact ID and a new auth info, and keeps a reference to the source contact.</li>
+<li>Copied: name, email, phone, fax, ident (code, type, country), org name, address (when address processing is enabled), disclosure settings.</li>
+<li>Not copied: statuses and status notes (the copy starts as <code>ok</code>), identity verification (verification request, result and proof of identity), domain associations.</li>
+<li>The copy is validated like a newly created contact. If the source contact no longer passes validation (e.g. outdated data or ident), the copy is not created and an error is returned — update the source contact first.</li>
+<li>The source contact and its domains are not changed. Later updates of one contact do not affect the other.</li>
+</ul>
+
+<p>Errors: <code>2303</code> (HTTP 404) if the contact does not exist or belongs to another registrar, <code>2201</code> (HTTP 401) if the API user is not allowed to create contacts, or a validation error (HTTP 400).</p>
+<h3 id='http-request-12'>HTTP Request</h3>
+<p><code>POST /repp/v1/contacts/copy/:contact_id</code></p>
+<h3 id='url-parameters-10'>URL Parameters</h3>
+<table><thead>
+<tr>
+<th>Parameter</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead><tbody>
+<tr>
+<td>contact_id</td>
+<td>Yes</td>
+<td>ID of the contact to copy</td>
+</tr>
+</tbody></table>
 <h1 id='domains'>Domains</h1><h2 id='get-all-existing-domains'>Get all existing domains</h2><div class="highlight"><pre class="highlight shell tab-shell"><code>curl <span class="nt">--location</span> <span class="nt">--request</span> GET <span class="s1">'https://testrar.internet.ee/repp/v1/domains'</span> <span class="se">\</span>
 <span class="nt">--header</span> <span class="s1">'Authorization: Basic dGVzdDp0ZXN0MTIz'</span> <span class="se">\</span>
 <span class="nt">--data-raw</span> <span class="s1">''</span>
@@ -1229,9 +1285,9 @@ Note — Wrap your payload attributes into "contact" object, as shown in example
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Gets all existing domains under current registrar account.</p>
-<h3 id='http-request-12'>HTTP Request</h3>
+<h3 id='http-request-13'>HTTP Request</h3>
 <p><code>GET /repp/v1/domains</code></p>
-<h3 id='url-parameters-10'>URL Parameters</h3>
+<h3 id='url-parameters-11'>URL Parameters</h3>
 <table><thead>
 <tr>
 <th>Parameter</th>
@@ -1257,6 +1313,12 @@ Note — Wrap your payload attributes into "contact" object, as shown in example
 <td>No</td>
 <td>false</td>
 <td>Show full object of each domain</td>
+</tr>
+<tr>
+<td>q[with_pending_operation]</td>
+<td>No</td>
+<td></td>
+<td>Set to 1 to return only domains with a pending operation: <code>pendingUpdate</code>, <code>pendingDeleteConfirmation</code> or <code>pendingDelete</code>. <code>count</code> is the number of matching domains. With details=true each domain object also contains <code>pending</code> (see <a href="#get-a-specific-domain">Get a specific domain</a>).</td>
 </tr>
 </tbody></table>
 <h2 id='get-a-specific-domain'>Get a specific domain</h2><div class="highlight"><pre class="highlight shell tab-shell"><code>curl <span class="nt">--location</span> <span class="nt">--request</span> GET <span class="s1">'https://testrar.internet.ee/repp/v1/domains/biz.ee'</span> <span class="se">\</span>
@@ -1305,15 +1367,65 @@ Note — Wrap your payload attributes into "contact" object, as shown in example
             </span><span class="p">},</span><span class="w">
             </span><span class="nl">"dispute"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w">
             </span><span class="nl">"transfer_code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2f81ec671b69a2aa5d6375631e259ae7"</span><span class="p">,</span><span class="w">
+            </span><span class="nl">"pending"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="w">
         </span><span class="p">}</span><span class="w">
     </span><span class="p">}</span><span class="w">
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
+<blockquote>
+<p>When a registrant change or a delete is waiting for the registrant&#39;s confirmation, <code>pending</code> holds the confirmation request:</p>
+</blockquote>
+<div class="highlight"><pre class="highlight json tab-json"><code><span class="nl">"pending"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+    </span><span class="nl">"requested_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-11-05T14:19:01.123+02:00"</span><span class="p">,</span><span class="w">
+    </span><span class="nl">"notifications"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+        </span><span class="p">{</span><span class="w">
+            </span><span class="nl">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s2">"registrant_change_confirmation"</span><span class="p">,</span><span class="w">
+            </span><span class="nl">"sent_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-11-05T14:20:03.512+02:00"</span><span class="p">,</span><span class="w">
+            </span><span class="nl">"recipients"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"current.registrant@example.ee"</span><span class="p">]</span><span class="w">
+        </span><span class="p">},</span><span class="w">
+        </span><span class="p">{</span><span class="w">
+            </span><span class="nl">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s2">"registrant_change_notice"</span><span class="p">,</span><span class="w">
+            </span><span class="nl">"sent_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-11-05T14:20:03.877+02:00"</span><span class="p">,</span><span class="w">
+            </span><span class="nl">"recipients"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"new.registrant@example.ee"</span><span class="p">]</span><span class="w">
+        </span><span class="p">}</span><span class="w">
+    </span><span class="p">]</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div>
 <p>Returns a specific domain object, even if it doesn&#39;t belong to your registrar account.
-If you aren&#39;t sponsoring registrar for the domain, transfer_code is omitted from the response.</p>
-<h3 id='http-request-13'>HTTP Request</h3>
+If you aren&#39;t sponsoring registrar for the domain, transfer_code and pending are omitted from the response.</p>
+
+<p><code>pending</code> is <code>null</code> unless a registrant change (<code>pendingUpdate</code>) or a delete (<code>pendingDeleteConfirmation</code>) is waiting for the registrant&#39;s confirmation. Otherwise it contains:</p>
+
+<table><thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead><tbody>
+<tr>
+<td>requested_at</td>
+<td>When the confirmation was requested</td>
+</tr>
+<tr>
+<td>notifications</td>
+<td>Emails sent for this request, oldest first, including resent ones. An email is listed once the mail server has accepted it, so an empty list means no email has been sent yet: registrant change emails are scheduled for one minute after the request.</td>
+</tr>
+<tr>
+<td>notifications[kind]</td>
+<td><code>registrant_change_confirmation</code> (confirmation request to the current registrant), <code>registrant_change_notice</code> (notice to the new registrant) or <code>delete_confirmation</code> (delete confirmation request to the registrant)</td>
+</tr>
+<tr>
+<td>notifications[sent_at]</td>
+<td>When the mail server accepted the email</td>
+</tr>
+<tr>
+<td>notifications[recipients]</td>
+<td>Email addresses the email was sent to</td>
+</tr>
+</tbody></table>
+<h3 id='http-request-14'>HTTP Request</h3>
 <p><code>GET /repp/v1/domains/:domain_name</code></p>
-<h3 id='url-parameters-11'>URL Parameters</h3>
+<h3 id='url-parameters-12'>URL Parameters</h3>
 <table><thead>
 <tr>
 <th>Parameter</th>
@@ -1367,7 +1479,7 @@ If you aren&#39;t sponsoring registrar for the domain, transfer_code is omitted 
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Register a new domain</p>
-<h3 id='http-request-14'>HTTP Request</h3>
+<h3 id='http-request-15'>HTTP Request</h3>
 <p><code>POST /repp/v1/domains</code></p>
 <h3 id='payload-parameters-4'>Payload Parameters</h3>
 <table><thead>
@@ -1511,9 +1623,9 @@ Note — Wrap your payload attributes into "domain" object, as shown in example.
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Changes domain registrant or auth code</p>
-<h3 id='http-request-15'>HTTP Request</h3>
+<h3 id='http-request-16'>HTTP Request</h3>
 <p><code>PUT /repp/v1/domains/:domain_name</code></p>
-<h3 id='url-parameters-12'>URL Parameters</h3>
+<h3 id='url-parameters-13'>URL Parameters</h3>
 <table><thead>
 <tr>
 <th>Parameter</th>
@@ -1589,7 +1701,7 @@ Note — Wrap your payload attributes into "domain" object, as shown in example.
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Views domain&#39;s admin and tech contacts.</p>
-<h3 id='url-parameters-13'>URL Parameters</h3>
+<h3 id='url-parameters-14'>URL Parameters</h3>
 <table><thead>
 <tr>
 <th>Parameter</th>
@@ -1633,9 +1745,9 @@ Note — Wrap your payload attributes into "domain" object, as shown in example.
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Adds contact(s) to domain.</p>
-<h3 id='http-request-16'>HTTP Request</h3>
+<h3 id='http-request-17'>HTTP Request</h3>
 <p><code>POST /repp/v1/domains/:domain_name/contacts</code></p>
-<h3 id='url-parameters-14'>URL Parameters</h3>
+<h3 id='url-parameters-15'>URL Parameters</h3>
 <table><thead>
 <tr>
 <th>Parameter</th>
@@ -1709,9 +1821,9 @@ Note — Wrap your payload attributes into "domain" object, as shown in example.
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Deletes contact(s) from domain.</p>
-<h3 id='http-request-17'>HTTP Request</h3>
+<h3 id='http-request-18'>HTTP Request</h3>
 <p><code>DELETE /repp/v1/domains/:domain_name/contacts</code></p>
-<h3 id='url-parameters-15'>URL Parameters</h3>
+<h3 id='url-parameters-16'>URL Parameters</h3>
 <table><thead>
 <tr>
 <th>Parameter</th>
@@ -1780,9 +1892,9 @@ Note — Wrap your payload attributes into "domain" object, as shown in example.
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Renews current domain for desired period.</p>
-<h3 id='http-request-18'>HTTP Request</h3>
+<h3 id='http-request-19'>HTTP Request</h3>
 <p><code>POST /repp/v1/domains/:domain_name/renew</code></p>
-<h3 id='url-parameters-16'>URL Parameters</h3>
+<h3 id='url-parameters-17'>URL Parameters</h3>
 <table><thead>
 <tr>
 <th>Parameter</th>
@@ -1856,9 +1968,9 @@ Note — Wrap your payload attributes into "renew" object, as shown in example.
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Deletes a specific domain</p>
-<h3 id='http-request-19'>HTTP Request</h3>
+<h3 id='http-request-20'>HTTP Request</h3>
 <p><code>DELETE /repp/v1/domains/:domain_name</code></p>
-<h3 id='url-parameters-17'>URL Parameters</h3>
+<h3 id='url-parameters-18'>URL Parameters</h3>
 <table><thead>
 <tr>
 <th>Parameter</th>
@@ -1908,6 +2020,83 @@ Note — Wrap your payload attributes into "renew" object, as shown in example.
 <td>Whether to ask registrant confirmation or not</td>
 </tr>
 </tbody></table>
+<h2 id='cancel-a-pending-registrant-change'>Cancel a pending registrant change</h2><div class="highlight"><pre class="highlight shell tab-shell"><code>curl <span class="nt">--location</span> <span class="nt">--request</span> DELETE <span class="s1">'https://testrar.internet.ee/repp/v1/domains/kasskoer.ee/pending_update'</span> <span class="se">\</span>
+<span class="nt">--header</span> <span class="s1">'Authorization: Basic dGVzdDp0ZXN0MTIz'</span>
+</code></pre></div>
+<blockquote>
+<p>The above command returns JSON structured like this:</p>
+</blockquote>
+<div class="highlight"><pre class="highlight json tab-json"><code><span class="p">{</span><span class="w">
+    </span><span class="nl">"code"</span><span class="p">:</span><span class="w"> </span><span class="mi">1000</span><span class="p">,</span><span class="w">
+    </span><span class="nl">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Command completed successfully"</span><span class="p">,</span><span class="w">
+    </span><span class="nl">"data"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+        </span><span class="nl">"domain"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+            </span><span class="nl">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"kasskoer.ee"</span><span class="w">
+        </span><span class="p">}</span><span class="w">
+    </span><span class="p">}</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div>
+<p>Cancels a registrant change that is waiting for the registrant&#39;s confirmation (<code>pendingUpdate</code>). The domain keeps its current registrant, <code>pendingUpdate</code> is removed and the confirmation links already sent stop working. An email about the cancellation is sent to both the current and the new registrant.</p>
+
+<p>Errors: <code>2304</code> (HTTP 400) if the domain has no pending registrant change, <code>2303</code> (HTTP 404) if the domain does not exist or belongs to another registrar, <code>2201</code> (HTTP 401) if the API user is not allowed to update domains.</p>
+<h3 id='http-request-21'>HTTP Request</h3>
+<p><code>DELETE /repp/v1/domains/:domain_name/pending_update</code></p>
+<h3 id='url-parameters-19'>URL Parameters</h3>
+<table><thead>
+<tr>
+<th>Parameter</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead><tbody>
+<tr>
+<td>domain_name</td>
+<td>Yes</td>
+<td>Domain name</td>
+</tr>
+</tbody></table>
+<h2 id='resend-a-pending-confirmation-email'>Resend a pending confirmation email</h2><div class="highlight"><pre class="highlight shell tab-shell"><code>curl <span class="nt">--location</span> <span class="nt">--request</span> POST <span class="s1">'https://testrar.internet.ee/repp/v1/domains/kasskoer.ee/pending_notification'</span> <span class="se">\</span>
+<span class="nt">--header</span> <span class="s1">'Authorization: Basic dGVzdDp0ZXN0MTIz'</span>
+</code></pre></div>
+<blockquote>
+<p>The above command returns JSON structured like this:</p>
+</blockquote>
+<div class="highlight"><pre class="highlight json tab-json"><code><span class="p">{</span><span class="w">
+    </span><span class="nl">"code"</span><span class="p">:</span><span class="w"> </span><span class="mi">1000</span><span class="p">,</span><span class="w">
+    </span><span class="nl">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Command completed successfully"</span><span class="p">,</span><span class="w">
+    </span><span class="nl">"data"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+        </span><span class="nl">"domain"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+            </span><span class="nl">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"kasskoer.ee"</span><span class="w">
+        </span><span class="p">}</span><span class="w">
+    </span><span class="p">}</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div>
+<p>Sends the registrant&#39;s confirmation request again, with the same confirmation link:</p>
+
+<ul>
+<li>registrant change (<code>pendingUpdate</code>): the confirmation request to the current registrant. The notice to the new registrant is not resent.</li>
+<li>delete (<code>pendingDeleteConfirmation</code>): the delete confirmation request to the registrant.</li>
+</ul>
+
+<p>The email is queued without delay. Once the mail server has accepted it, it is listed in <code>pending.notifications</code> of <a href="#get-a-specific-domain">Get a specific domain</a>.</p>
+
+<p>Errors: <code>2304</code> (HTTP 400) if the domain has no registrant confirmation pending, <code>2303</code> (HTTP 404) if the domain does not exist or belongs to another registrar, <code>2201</code> (HTTP 401) if the API user is not allowed to update domains.</p>
+<h3 id='http-request-22'>HTTP Request</h3>
+<p><code>POST /repp/v1/domains/:domain_name/pending_notification</code></p>
+<h3 id='url-parameters-20'>URL Parameters</h3>
+<table><thead>
+<tr>
+<th>Parameter</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead><tbody>
+<tr>
+<td>domain_name</td>
+<td>Yes</td>
+<td>Domain name</td>
+</tr>
+</tbody></table>
 <h1 id='nameservers'>Nameservers</h1><h2 id='get-domain-39-s-nameservers'>Get domain&#39;s nameservers</h2><div class="highlight"><pre class="highlight shell tab-shell"><code>curl <span class="nt">--location</span> <span class="nt">--request</span> GET <span class="s1">'https://testrar.internet.ee/repp/v1/domains/domeener.ee/nameservers'</span> <span class="se">\</span>
 <span class="nt">--header</span> <span class="s1">'Authorization: Basic dGVzdDp0ZXN0MTIz'</span> <span class="se">\</span>
 <span class="nt">--data-raw</span> <span class="s1">''</span>
@@ -1935,9 +2124,9 @@ Note — Wrap your payload attributes into "renew" object, as shown in example.
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Gets a specific domain&#39;s nameservers</p>
-<h3 id='http-request-20'>HTTP Request</h3>
+<h3 id='http-request-23'>HTTP Request</h3>
 <p><code>GET /repp/v1/domains/:domain_name/nameservers</code></p>
-<h3 id='url-parameters-18'>URL Parameters</h3>
+<h3 id='url-parameters-21'>URL Parameters</h3>
 <table><thead>
 <tr>
 <th>Parameter</th>
@@ -1983,9 +2172,9 @@ Note — Wrap your payload attributes into "renew" object, as shown in example.
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Add new nameserver(s) to specific domain</p>
-<h3 id='http-request-21'>HTTP Request</h3>
+<h3 id='http-request-24'>HTTP Request</h3>
 <p><code>POST /repp/v1/domains/:domain_name/nameservers</code></p>
-<h3 id='url-parameters-19'>URL Parameters</h3>
+<h3 id='url-parameters-22'>URL Parameters</h3>
 <table><thead>
 <tr>
 <th>Parameter</th>
@@ -2051,9 +2240,9 @@ Note — Wrap your payload attributes into "renew" object, as shown in example.
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Delete existing nameserver from domain.</p>
-<h3 id='http-request-22'>HTTP Request</h3>
+<h3 id='http-request-25'>HTTP Request</h3>
 <p><code>DELETE /repp/v1/domains/:domain_name/nameservers/:nameserver_hostname</code></p>
-<h3 id='url-parameters-20'>URL Parameters</h3>
+<h3 id='url-parameters-23'>URL Parameters</h3>
 <table><thead>
 <tr>
 <th>Parameter</th>
@@ -2095,9 +2284,9 @@ Note — Wrap your payload attributes into "renew" object, as shown in example.
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Gets a specific domain&#39;s DNSSEC keys</p>
-<h3 id='http-request-23'>HTTP Request</h3>
+<h3 id='http-request-26'>HTTP Request</h3>
 <p><code>GET /repp/v1/domains/:domain_name/dnssec</code></p>
-<h3 id='url-parameters-21'>URL Parameters</h3>
+<h3 id='url-parameters-24'>URL Parameters</h3>
 <table><thead>
 <tr>
 <th>Parameter</th>
@@ -2145,9 +2334,9 @@ Note — Wrap your payload attributes into "renew" object, as shown in example.
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Add new DNSSEC key(s) to specific domain</p>
-<h3 id='http-request-24'>HTTP Request</h3>
+<h3 id='http-request-27'>HTTP Request</h3>
 <p><code>POST /repp/v1/domains/:domain_name/dnssec</code></p>
-<h3 id='url-parameters-22'>URL Parameters</h3>
+<h3 id='url-parameters-25'>URL Parameters</h3>
 <table><thead>
 <tr>
 <th>Parameter</th>
@@ -2229,9 +2418,9 @@ Note — Wrap your payload attributes into "renew" object, as shown in example.
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Deletes one or many DNSSEC key(s) for specific domain.</p>
-<h3 id='http-request-25'>HTTP Request</h3>
+<h3 id='http-request-28'>HTTP Request</h3>
 <p><code>DELETE /repp/v1/domains/:domain_name/dnssec</code></p>
-<h3 id='url-parameters-23'>URL Parameters</h3>
+<h3 id='url-parameters-26'>URL Parameters</h3>
 <table><thead>
 <tr>
 <th>Parameter</th>
@@ -2302,9 +2491,9 @@ Note — Wrap your payload attributes into "renew" object, as shown in example.
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Adds a clientHold status to a specific domain</p>
-<h3 id='http-request-26'>HTTP Request</h3>
+<h3 id='http-request-29'>HTTP Request</h3>
 <p><code>PUT /repp/v1/domains/:domain_name/statuses/clientHold</code></p>
-<h3 id='url-parameters-24'>URL Parameters</h3>
+<h3 id='url-parameters-27'>URL Parameters</h3>
 <table><thead>
 <tr>
 <th>Parameter</th>
@@ -2332,9 +2521,9 @@ Note — Wrap your payload attributes into "renew" object, as shown in example.
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Removes clientHold status from specific domain</p>
-<h3 id='http-request-27'>HTTP Request</h3>
+<h3 id='http-request-30'>HTTP Request</h3>
 <p><code>DELETE /repp/v1/domains/:domain_name/statuses/clientHold</code></p>
-<h3 id='url-parameters-25'>URL Parameters</h3>
+<h3 id='url-parameters-28'>URL Parameters</h3>
 <table><thead>
 <tr>
 <th>Parameter</th>
@@ -2420,9 +2609,9 @@ Note — Wrap your payload attributes into "renew" object, as shown in example.
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Gets a specific domain&#39;s transfer info</p>
-<h3 id='http-request-28'>HTTP Request</h3>
+<h3 id='http-request-31'>HTTP Request</h3>
 <p><code>GET /repp/v1/domains/:domain_name/transfer_info</code></p>
-<h3 id='url-parameters-26'>URL Parameters</h3>
+<h3 id='url-parameters-29'>URL Parameters</h3>
 <table><thead>
 <tr>
 <th>Parameter</th>
@@ -2476,9 +2665,9 @@ Note — Wrap your payload attributes into "renew" object, as shown in example.
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Transfers domain from another registrar to your account.</p>
-<h3 id='http-request-29'>HTTP Request</h3>
+<h3 id='http-request-32'>HTTP Request</h3>
 <p><code>POST /repp/v1/domains/:domain_name/transfer</code></p>
-<h3 id='url-parameters-27'>URL Parameters</h3>
+<h3 id='url-parameters-30'>URL Parameters</h3>
 <table><thead>
 <tr>
 <th>Parameter</th>
@@ -2554,7 +2743,7 @@ Note — Wrap your payload attributes into "renew" object, as shown in example.
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Transfers multiple domains from another registrar to your account.</p>
-<h3 id='http-request-30'>HTTP Request</h3>
+<h3 id='http-request-33'>HTTP Request</h3>
 <p><code>POST /repp/v1/domains/transfer</code></p>
 <h3 id='payload-parameters-14'>Payload Parameters</h3>
 <table><thead>
@@ -2611,7 +2800,7 @@ Note — Wrap your payload attributes into "renew" object, as shown in example.
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Cycles through every domain and replaces specific tech contact with another one.</p>
-<h3 id='http-request-31'>HTTP Request</h3>
+<h3 id='http-request-34'>HTTP Request</h3>
 <p><code>PATCH /repp/v1/domains/contacts</code></p>
 <h3 id='payload-parameters-15'>Payload Parameters</h3>
 <table><thead>
@@ -2698,7 +2887,7 @@ Note — Wrap your payload attributes into "renew" object, as shown in example.
 </span></code></pre></div>
 <p>Cycles through every domain and replaces their specific nameserver with new data.
 The new new hostname of the nameserver must be different. It&#39;s not possible to change existing nameserver&#39;s IPv4 / IPv6 addresses with this request.</p>
-<h3 id='http-request-32'>HTTP Request</h3>
+<h3 id='http-request-35'>HTTP Request</h3>
 <p><code>PUT /repp/v1/registrar/nameservers</code></p>
 <h3 id='payload-parameters-16'>Payload Parameters</h3>
 <table><thead>
@@ -2785,7 +2974,7 @@ Note - It's safer to use "domains" scope, although it's not required. If you don
 </span><span class="p">}</span><span class="w">
 </span></code></pre></div>
 <p>Renews multiple domanins at once, for a fixed period.</p>
-<h3 id='http-request-33'>HTTP Request</h3>
+<h3 id='http-request-36'>HTTP Request</h3>
 <p><code>POST /repp/v1/domains/renew/bulk</code></p>
 <h3 id='payload-parameters-17'>Payload Parameters</h3>
 <table><thead>
