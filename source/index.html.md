@@ -775,6 +775,7 @@ Parameter | Required | Default | Description
 limit | No | 200 | How many objects to return
 offset | No | 0 | Object query offset
 details | No | false | Show full object of each domain
+q[with_pending_operation] | No | | Set to 1 to return only domains with a pending operation: `pendingUpdate`, `pendingDeleteConfirmation` or `pendingDelete`. `count` is the number of matching domains. With details=true each domain object also contains `pending` (see [Get a specific domain](#get-a-specific-domain)).
 
 ## Get a specific domain
 
@@ -826,13 +827,44 @@ curl --location --request GET 'https://testrar.internet.ee/repp/v1/domains/biz.e
             },
             "dispute": false,
             "transfer_code": "2f81ec671b69a2aa5d6375631e259ae7",
+            "pending": null
         }
     }
 }
 ```
 
+> When a registrant change or a delete is waiting for the registrant's confirmation, `pending` holds the confirmation request:
+
+```json
+"pending": {
+    "requested_at": "2026-11-05T14:19:01.123+02:00",
+    "notifications": [
+        {
+            "kind": "registrant_change_confirmation",
+            "sent_at": "2026-11-05T14:20:03.512+02:00",
+            "recipients": ["current.registrant@example.ee"]
+        },
+        {
+            "kind": "registrant_change_notice",
+            "sent_at": "2026-11-05T14:20:03.877+02:00",
+            "recipients": ["new.registrant@example.ee"]
+        }
+    ]
+}
+```
+
 Returns a specific domain object, even if it doesn't belong to your registrar account.
-If you aren't sponsoring registrar for the domain, transfer_code is omitted from the response.
+If you aren't sponsoring registrar for the domain, transfer_code and pending are omitted from the response.
+
+`pending` is `null` unless a registrant change (`pendingUpdate`) or a delete (`pendingDeleteConfirmation`) is waiting for the registrant's confirmation. Otherwise it contains:
+
+Field | Description
+--------- | -----------
+requested_at | When the confirmation was requested
+notifications | Emails sent for this request, oldest first, including resent ones. An email is listed once the mail server has accepted it, so an empty list means no email has been sent yet: registrant change emails are scheduled for one minute after the request.
+notifications[kind] | `registrant_change_confirmation` (confirmation request to the current registrant), `registrant_change_notice` (notice to the new registrant) or `delete_confirmation` (delete confirmation request to the registrant)
+notifications[sent_at] | When the mail server accepted the email
+notifications[recipients] | Email addresses the email was sent to
 
 ### HTTP Request
 
@@ -1222,6 +1254,81 @@ Parameter | Required | Type | Description
 --------- | ------- | ----- | -----------
 delete | Yes | Hash | Hash holding verified flag
 delete[verified] | Yes | Boolean | Whether to ask registrant confirmation or not
+
+## Cancel a pending registrant change
+
+```shell
+curl --location --request DELETE 'https://testrar.internet.ee/repp/v1/domains/kasskoer.ee/pending_update' \
+--header 'Authorization: Basic dGVzdDp0ZXN0MTIz'
+```
+
+> The above command returns JSON structured like this:
+
+```json
+{
+    "code": 1000,
+    "message": "Command completed successfully",
+    "data": {
+        "domain": {
+            "name": "kasskoer.ee"
+        }
+    }
+}
+```
+
+Cancels a registrant change that is waiting for the registrant's confirmation (`pendingUpdate`). The domain keeps its current registrant, `pendingUpdate` is removed and the confirmation links already sent stop working. An email about the cancellation is sent to both the current and the new registrant.
+
+Errors: `2304` (HTTP 400) if the domain has no pending registrant change, `2303` (HTTP 404) if the domain does not exist or belongs to another registrar, `2201` (HTTP 401) if the API user is not allowed to update domains.
+
+### HTTP Request
+
+`DELETE /repp/v1/domains/:domain_name/pending_update`
+
+### URL Parameters
+
+Parameter | Required | Description
+--------- | ------- | -----------
+domain_name | Yes | Domain name
+
+## Resend a pending confirmation email
+
+```shell
+curl --location --request POST 'https://testrar.internet.ee/repp/v1/domains/kasskoer.ee/pending_notification' \
+--header 'Authorization: Basic dGVzdDp0ZXN0MTIz'
+```
+
+> The above command returns JSON structured like this:
+
+```json
+{
+    "code": 1000,
+    "message": "Command completed successfully",
+    "data": {
+        "domain": {
+            "name": "kasskoer.ee"
+        }
+    }
+}
+```
+
+Sends the registrant's confirmation request again, with the same confirmation link:
+
+* registrant change (`pendingUpdate`): the confirmation request to the current registrant. The notice to the new registrant is not resent.
+* delete (`pendingDeleteConfirmation`): the delete confirmation request to the registrant.
+
+The email is queued without delay. Once the mail server has accepted it, it is listed in `pending.notifications` of [Get a specific domain](#get-a-specific-domain).
+
+Errors: `2304` (HTTP 400) if the domain has no registrant confirmation pending, `2303` (HTTP 404) if the domain does not exist or belongs to another registrar, `2201` (HTTP 401) if the API user is not allowed to update domains.
+
+### HTTP Request
+
+`POST /repp/v1/domains/:domain_name/pending_notification`
+
+### URL Parameters
+
+Parameter | Required | Description
+--------- | ------- | -----------
+domain_name | Yes | Domain name
 
 # Nameservers
 
